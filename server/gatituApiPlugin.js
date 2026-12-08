@@ -332,7 +332,7 @@ export function gatituApiPlugin() {
             return sendJson(res, 201, { poem: newPoem })
           }
 
-          // 6. PUT /api/poems/:slug (Update or Toggle Featured)
+          // 6. PUT /api/poems/:slug (Update Poem or Toggle Featured)
           if (method === 'PUT' && pathname.startsWith('/api/poems/')) {
             const user = getAuthUser(req, db)
             if (!user) return sendJson(res, 401, { error: 'Authentication required.' })
@@ -346,16 +346,48 @@ export function gatituApiPlugin() {
               if (user.role !== 'admin' && target.authorId !== user.id) {
                 return sendJson(res, 403, { error: 'You may only edit your own poems.' })
               }
+              if (user.role === 'admin' && body.heroPoem) {
+                db.customPoems.forEach((p) => {
+                  p.heroPoem = false
+                })
+              }
               db.customPoems[existingIdx] = {
                 ...target,
                 ...body,
                 slug: target.slug,
                 id: target.id,
-                featured: user.role === 'admin' ? Boolean(body.featured ?? target.featured) : target.featured
+                featured: user.role === 'admin' ? Boolean(body.featured ?? target.featured) : target.featured,
+                heroPoem: user.role === 'admin' ? Boolean(body.heroPoem ?? target.heroPoem) : target.heroPoem
               }
               saveDb(db)
               return sendJson(res, 200, { poem: db.customPoems[existingIdx] })
             } else if (user.role === 'admin') {
+              if (body.title && Array.isArray(body.stanzas)) {
+                // Full edit of a seed archive poem: store edited copy in customPoems and hide seed slug
+                db.customPoems = db.customPoems || []
+                db.hiddenSlugs = db.hiddenSlugs || []
+                if (body.heroPoem) {
+                  db.customPoems.forEach((p) => {
+                    p.heroPoem = false
+                  })
+                }
+                const editedPoem = {
+                  ...body,
+                  id: body.id || slug,
+                  slug,
+                  isCommunityPoem: false,
+                  authorRole: 'admin',
+                  featured: Boolean(body.featured),
+                  heroPoem: Boolean(body.heroPoem)
+                }
+                db.customPoems.unshift(editedPoem)
+                if (!db.hiddenSlugs.includes(slug)) {
+                  db.hiddenSlugs.push(slug)
+                }
+                saveDb(db)
+                return sendJson(res, 200, { poem: editedPoem })
+              }
+
               // Admin toggling featured override on a seed poem
               db.featuredOverrides = db.featuredOverrides || {}
               db.featuredOverrides[slug] = {

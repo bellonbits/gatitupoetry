@@ -362,6 +362,94 @@ export function useAuthStore() {
     }
   }
 
+  async function updatePoem(slug, formPayload) {
+    const stanzas = parseManuscriptToStanzas(formPayload.manuscript, formPayload.form)
+    if (!stanzas.length) {
+      throw new Error('Please write at least one stanza for your poem.')
+    }
+    const col = COLLECTIONS.find((c) => c.slug === formPayload.collectionSlug)
+    const firstLines = (stanzas[0]?.lines || [])
+      .slice(0, 2)
+      .map((l) => (typeof l === 'string' ? l : l.text))
+      .join(' / ')
+
+    const payload = {
+      title: String(formPayload.title || '').trim(),
+      author:
+        authState.user?.role === 'admin'
+          ? String(formPayload.author || 'Gatitu Mwangi').trim()
+          : authState.user?.penName || authState.user?.name,
+      epigraph: String(formPayload.epigraph || '').trim(),
+      collectionSlug: formPayload.collectionSlug,
+      collectionTitle: col ? col.title : formPayload.collectionTitle || 'Nature and Seasons',
+      form: formPayload.form,
+      emotions: Array.isArray(formPayload.emotions) ? formPayload.emotions : [],
+      themes: Array.isArray(formPayload.themes) ? formPayload.themes : [],
+      natureElement: formPayload.natureElement || (col ? col.natureElement : 'Forests'),
+      illustrationMotif: formPayload.illustrationMotif || (col ? col.motif : 'landscape'),
+      customPaintingDataUrl: formPayload.customPaintingDataUrl || '',
+      trackId: formPayload.trackId || (col ? col.defaultTrackId : 'trk-soft-piano-strings'),
+      featured: Boolean(formPayload.featured),
+      heroPoem: Boolean(formPayload.heroPoem),
+      reflectionNote: String(formPayload.reflectionNote || '').trim(),
+      readingMinutes: Math.max(1, Math.round(stanzas.length * 0.6)),
+      openingExcerpt: firstLines || String(formPayload.title || '').trim(),
+      stanzas
+    }
+
+    try {
+      const data = await apiRequest(`/api/poems/${encodeURIComponent(slug)}`, {
+        method: 'PUT',
+        body: JSON.stringify(payload)
+      })
+      authState.initialized = false
+      await bootstrapAuth()
+      return data.poem || { ...payload, slug }
+    } catch (err) {
+      if (err.message === 'STATIC_FALLBACK') {
+        if (!authState.user) throw new Error('Please sign in to edit a poem.')
+        const local = loadLocalFallback()
+        if (payload.heroPoem) {
+          local.customPoems.forEach((p) => {
+            p.heroPoem = false
+          })
+        }
+        const cIdx = local.customPoems.findIndex((p) => p.slug === slug)
+        let savedPoem
+        if (cIdx >= 0) {
+          local.customPoems[cIdx] = {
+            ...local.customPoems[cIdx],
+            ...payload,
+            slug
+          }
+          savedPoem = local.customPoems[cIdx]
+        } else {
+          const existingSeed = POEMS.find((p) => p.slug === slug)
+          savedPoem = {
+            ...(existingSeed || {}),
+            ...payload,
+            id: existingSeed?.id || slug,
+            slug,
+            date:
+              existingSeed?.date ||
+              new Date().toLocaleDateString('en-US', { month: 'long', day: '2-digit', year: 'numeric' }),
+            isoDate: existingSeed?.isoDate || new Date().toISOString().slice(0, 10),
+            isCommunityPoem: false,
+            authorRole: 'admin'
+          }
+          local.customPoems.unshift(savedPoem)
+          if (!local.hiddenSlugs.includes(slug)) {
+            local.hiddenSlugs.push(slug)
+          }
+        }
+        saveLocalFallback(local)
+        applyArchiveState({ ...local, poets: local.users })
+        return savedPoem
+      }
+      throw err
+    }
+  }
+
   async function togglePoemFeatured(poem) {
     const nextFeatured = !poem.featured
     try {
@@ -420,6 +508,7 @@ export function useAuthStore() {
     login,
     logout,
     publishPoem,
+    updatePoem,
     togglePoemFeatured,
     deletePoem
   }

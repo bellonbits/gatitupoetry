@@ -18,8 +18,25 @@ const {
 
 const activeTab = ref('publish') // 'publish' | 'archive' | 'poets'
 const archiveFilter = ref('all') // 'all' | 'official' | 'community'
+const editingPoem = ref(null)
 const loginError = ref('')
 const showPwd = ref(false)
+
+function startEditPoem(poem) {
+  editingPoem.value = poem
+  activeTab.value = 'publish'
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+function onPoemUpdated() {
+  editingPoem.value = null
+  activeTab.value = 'archive'
+}
+
+function cancelEditPoem() {
+  editingPoem.value = null
+  activeTab.value = 'archive'
+}
 
 const adminLoginForm = reactive({
   identifier: '',
@@ -155,7 +172,7 @@ const filteredArchivePoems = computed(() => {
           :class="{ 'is-active': activeTab === 'publish' }"
           @click="activeTab = 'publish'"
         >
-          I. Publish New Poem Now
+          {{ editingPoem ? `I. Editing: ${editingPoem.title}` : 'I. Publish New Poem Now' }}
         </button>
         <button
           type="button"
@@ -175,9 +192,14 @@ const filteredArchivePoems = computed(() => {
         </button>
       </div>
 
-      <!-- TAB I: PUBLISH NEW POEM AS GATITU MWANGI -->
+      <!-- TAB I: PUBLISH OR EDIT POEM AS GATITU MWANGI -->
       <section v-if="activeTab === 'publish'" aria-label="Admin poem publisher">
-        <PoemComposerForm :admin-mode="true" />
+        <PoemComposerForm
+          :admin-mode="true"
+          :initial-poem="editingPoem"
+          @updated="onPoemUpdated"
+          @cancel="cancelEditPoem"
+        />
       </section>
 
       <!-- TAB II: ARCHIVE CURATION TABLE -->
@@ -239,6 +261,13 @@ const filteredArchivePoems = computed(() => {
                   </span>
                 </td>
                 <td class="tbl-actions">
+                  <button
+                    type="button"
+                    class="pill-tag"
+                    @click="startEditPoem(poem)"
+                  >
+                    Edit
+                  </button>
                   <button
                     type="button"
                     class="pill-tag"
@@ -492,8 +521,9 @@ const filteredArchivePoems = computed(() => {
 
 .tbl-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.45rem;
 }
 
 .tbl-delete-btn {

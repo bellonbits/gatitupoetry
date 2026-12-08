@@ -1,11 +1,11 @@
 <script setup>
-import { ref, reactive, computed } from 'vue'
+import { ref, reactive, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import PoeticIllustration from '@/components/PoeticIllustration.vue'
 import { COLLECTIONS, EMOTIONS, NATURE_MOTIFS } from '@/data/collections'
 import { POETIC_FORMS } from '@/data/poems'
 import { TRACKS } from '@/data/tracks'
-import { useAuthStore, parseManuscriptToStanzas } from '@/composables/useAuthStore'
+import { useAuthStore, parseManuscriptToStanzas, stanzasToManuscript } from '@/composables/useAuthStore'
 import { useAudioManager } from '@/composables/useAudioManager'
 import { artUrl } from '@/config/media'
 
@@ -13,13 +13,18 @@ const props = defineProps({
   adminMode: {
     type: Boolean,
     default: false
+  },
+  initialPoem: {
+    type: Object,
+    default: null
   }
 })
 
-const emit = defineEmits(['published'])
+const emit = defineEmits(['published', 'updated', 'cancel'])
 
 const router = useRouter()
-const { authState, publishPoem } = useAuthStore()
+const { authState, publishPoem, updatePoem } = useAuthStore()
+const isEditing = computed(() => Boolean(props.initialPoem))
 const { state: audioState, enableAndPlayTrack, togglePlay } = useAudioManager()
 
 const ARTWORK_OPTIONS = [
@@ -57,6 +62,52 @@ const submitting = ref(false)
 const errorMessage = ref('')
 const successMessage = ref('')
 const titleInputRef = ref(null)
+
+function resetFormDefaults() {
+  form.title = ''
+  form.author = props.adminMode ? 'Gatitu Mwangi' : authState.user?.penName || authState.user?.name || ''
+  form.epigraph = ''
+  form.collectionSlug = 'nature-and-seasons'
+  form.form = 'Free Verse'
+  form.natureElement = 'Forests'
+  form.illustrationMotif = 'forest'
+  form.customPaintingDataUrl = ''
+  form.trackId = 'trk-forest-ambient-piano'
+  form.emotions = ['Stillness', 'Reverence']
+  form.themesInput = 'Humanity and nature, Quiet observation'
+  form.manuscript = ''
+  form.reflectionNote = ''
+  form.featured = props.adminMode
+  form.heroPoem = false
+}
+
+watch(
+  () => props.initialPoem,
+  (poem) => {
+    errorMessage.value = ''
+    successMessage.value = ''
+    if (!poem) {
+      resetFormDefaults()
+      return
+    }
+    form.title = poem.title || ''
+    form.author = poem.author || 'Gatitu Mwangi'
+    form.epigraph = poem.epigraph || ''
+    form.collectionSlug = poem.collectionSlug || 'nature-and-seasons'
+    form.form = poem.form || 'Free Verse'
+    form.natureElement = poem.natureElement || 'Forests'
+    form.illustrationMotif = poem.illustrationMotif || 'forest'
+    form.customPaintingDataUrl = poem.customPaintingDataUrl || ''
+    form.trackId = poem.trackId || 'trk-forest-ambient-piano'
+    form.emotions = Array.isArray(poem.emotions) && poem.emotions.length ? [...poem.emotions] : ['Stillness']
+    form.themesInput = Array.isArray(poem.themes) ? poem.themes.join(', ') : ''
+    form.manuscript = stanzasToManuscript(poem.stanzas || [])
+    form.reflectionNote = poem.reflectionNote || ''
+    form.featured = Boolean(poem.featured)
+    form.heroPoem = Boolean(poem.heroPoem)
+  },
+  { immediate: true }
+)
 
 const previewStanzas = computed(() =>
   parseManuscriptToStanzas(
@@ -131,6 +182,19 @@ async function handleSubmit() {
       .map((t) => t.trim())
       .filter(Boolean)
 
+    if (isEditing.value) {
+      const updated = await updatePoem(props.initialPoem.slug, {
+        ...form,
+        author: props.adminMode
+          ? form.author || 'Gatitu Mwangi'
+          : authState.user?.penName || authState.user?.name,
+        themes
+      })
+      successMessage.value = `“${updated.title}” has been updated.`
+      emit('updated', updated)
+      return
+    }
+
     const created = await publishPoem({
       ...form,
       author: props.adminMode
@@ -173,10 +237,22 @@ async function handleSubmit() {
     >
       <div class="composer-head">
         <span class="eyebrow">
-          {{ adminMode ? 'Official Gatitu Mwangi Manuscript Desk' : 'Poet’s Manuscript & Sound Pairing' }}
+          {{
+            isEditing
+              ? 'Editing Published Manuscript'
+              : adminMode
+                ? 'Official Gatitu Mwangi Manuscript Desk'
+                : 'Poet’s Manuscript & Sound Pairing'
+          }}
         </span>
         <h2 id="composer-form-heading" class="composer-heading">
-          {{ adminMode ? 'Publish New Poem to the Archive' : 'Inscribe & Publish Your Poem' }}
+          {{
+            isEditing
+              ? `Edit “${initialPoem.title}”`
+              : adminMode
+                ? 'Publish New Poem to the Archive'
+                : 'Inscribe & Publish Your Poem'
+          }}
         </h2>
       </div>
 
@@ -401,7 +477,24 @@ async function handleSubmit() {
 
       <div class="submit-bar">
         <button type="submit" class="btn-literary is-primary" :disabled="submitting">
-          {{ submitting ? 'Inscribing Into Archive…' : 'Publish Poem Now' }}
+          {{
+            submitting
+              ? isEditing
+                ? 'Saving Changes…'
+                : 'Inscribing Into Archive…'
+              : isEditing
+                ? 'Save Poem Changes'
+                : 'Publish Poem Now'
+          }}
+        </button>
+        <button
+          v-if="isEditing"
+          type="button"
+          class="btn-literary"
+          :disabled="submitting"
+          @click="emit('cancel')"
+        >
+          Cancel Edit
         </button>
       </div>
     </form>
