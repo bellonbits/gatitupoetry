@@ -46,14 +46,7 @@ watch(
     <div class="editorial-container header-inner">
       <RouterLink to="/" class="brand-mark" aria-label="Gatitu Poetry Home">
         <span class="brand-symbol" aria-hidden="true">
-          <svg viewBox="0 0 28 28" width="22" height="22">
-            <path
-              d="M14 3C9.5 9 7.5 15 8.8 21.5C11 18 13 16 14 25C15 16 17 18 19.2 21.5C20.5 15 18.5 9 14 3Z"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.35"
-            />
-          </svg>
+          <img src="/logo.png" alt="" class="brand-logo-img" width="34" height="34" />
         </span>
         <span class="brand-word">Gatitu</span>
       </RouterLink>
@@ -222,12 +215,39 @@ watch(
   text-decoration: none;
   color: var(--ink-primary);
 
+  .brand-symbol {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .brand-logo-img {
+    display: block;
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    object-fit: cover;
+    mix-blend-mode: multiply;
+  }
+
   .brand-word {
-    font-family: var(--font-display);
-    font-size: 1.55rem;
-    font-weight: 500;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font-family: var(--font-signature);
+    font-size: 2.1rem;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    padding-block-start: 0.12rem;
+    color: var(--forest-deep);
+  }
+}
+
+:global([data-surface-tone='nocturne']) .brand-mark {
+  .brand-logo-img {
+    mix-blend-mode: normal;
+  }
+
+  .brand-word {
+    color: var(--ink-primary);
   }
 }
 
