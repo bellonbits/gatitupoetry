@@ -134,15 +134,16 @@ function animatePoemEntrance() {
   if (!articleRef.value) return
   const stanzas = articleRef.value.querySelectorAll('.poem-stanza')
   const headerEls = articleRef.value.querySelectorAll('.poem-anim-head')
+  gsap.killTweensOf([...headerEls, ...stanzas])
   gsap.fromTo(
     headerEls,
-    { y: 18, opacity: 0 },
-    { y: 0, opacity: 1, stagger: 0.08, duration: 0.85, ease: 'power3.out' }
+    { y: 14 },
+    { y: 0, opacity: 1, stagger: 0.06, duration: 0.65, ease: 'power3.out', clearProps: 'transform' }
   )
   gsap.fromTo(
     stanzas,
-    { y: 22, opacity: 0 },
-    { y: 0, opacity: 1, stagger: 0.14, duration: 0.95, delay: 0.18, ease: 'power3.out' }
+    { y: 16 },
+    { y: 0, opacity: 1, stagger: 0.08, duration: 0.7, delay: 0.08, ease: 'power3.out', clearProps: 'transform' }
   )
 }
 

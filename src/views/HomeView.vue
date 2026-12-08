@@ -93,44 +93,47 @@ onMounted(() => {
       .from('.hero-verse-line', { y: 18, opacity: 0, stagger: 0.14, duration: 0.95 }, '-=0.65')
       .from('.hero-controls', { y: 16, opacity: 0, duration: 0.85 }, '-=0.45')
 
-    // Scroll-triggered poetic scenes
+    // Scroll-triggered poetic scenes (keep text visible; animate gentle settle only)
     gsap.utils.toArray('.poetic-scene').forEach((sceneEl) => {
       const lines = sceneEl.querySelectorAll('.scene-line')
       const ill = sceneEl.querySelector('.scene-illustration')
       const meta = sceneEl.querySelector('.scene-meta')
 
       gsap.from(meta, {
-        y: 22,
-        opacity: 0,
-        duration: 0.9,
+        y: 18,
+        duration: 0.85,
         ease: 'power2.out',
+        clearProps: 'transform',
         scrollTrigger: {
           trigger: sceneEl,
-          start: 'top 76%'
+          start: 'top 92%',
+          once: true
         }
       })
 
       gsap.from(lines, {
-        y: 24,
-        opacity: 0,
-        stagger: 0.12,
-        duration: 1.0,
+        y: 18,
+        stagger: 0.08,
+        duration: 0.85,
         ease: 'power3.out',
+        clearProps: 'transform',
         scrollTrigger: {
           trigger: sceneEl,
-          start: 'top 70%'
+          start: 'top 90%',
+          once: true
         }
       })
 
       if (ill) {
         gsap.from(ill, {
-          scale: 0.94,
-          opacity: 0,
-          duration: 1.2,
+          scale: 0.96,
+          duration: 1.0,
           ease: 'power2.out',
+          clearProps: 'transform',
           scrollTrigger: {
             trigger: sceneEl,
-            start: 'top 72%'
+            start: 'top 90%',
+            once: true
           }
         })
       }
