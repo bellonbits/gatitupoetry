@@ -150,11 +150,6 @@ const paintingTransform = computed(() => ({
   border: 0;
   transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
-
-  &.is-custom-upload .paper-painting-img {
-    mix-blend-mode: multiply;
-    mask-image: radial-gradient(ellipse 90% 88% at 50% 50%, #000 68%, transparent 100%);
-  }
 }
 
 .paper-painting-img {
@@ -167,6 +162,20 @@ const paintingTransform = computed(() => ({
   box-shadow: none;
   background: transparent;
   mix-blend-mode: multiply;
+  -webkit-mask-image: radial-gradient(
+    ellipse 82% 80% at 50% 50%,
+    #000 52%,
+    rgba(0, 0, 0, 0.72) 72%,
+    rgba(0, 0, 0, 0.22) 88%,
+    transparent 99%
+  );
+  mask-image: radial-gradient(
+    ellipse 82% 80% at 50% 50%,
+    #000 52%,
+    rgba(0, 0, 0, 0.72) 72%,
+    rgba(0, 0, 0, 0.22) 88%,
+    transparent 99%
+  );
   transition: filter 0.45s ease;
 }
 
