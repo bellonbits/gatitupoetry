@@ -7,6 +7,7 @@ import { POETIC_FORMS } from '@/data/poems'
 import { TRACKS } from '@/data/tracks'
 import { useAuthStore, parseManuscriptToStanzas } from '@/composables/useAuthStore'
 import { useAudioManager } from '@/composables/useAudioManager'
+import { artUrl } from '@/config/media'
 
 const props = defineProps({
   adminMode: {
@@ -264,7 +265,7 @@ async function handleSubmit() {
               form.customPaintingDataUrl = ''
             "
           >
-            <img :src="`/art/${art.id}.png`" :alt="art.label" loading="lazy" />
+            <img :src="artUrl(art.id)" :alt="art.label" loading="lazy" />
             <span>{{ art.label }}</span>
           </button>
         </div>

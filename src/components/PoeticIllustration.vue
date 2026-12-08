@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
+import { artUrl } from '@/config/media'
 
 const VALID_MOTIFS = new Set([
   'mountains',
@@ -47,7 +48,7 @@ const normalizedMotif = computed(() =>
 
 const paintingSrc = computed(() => {
   if (props.customSrc) return props.customSrc
-  return `/art/${normalizedMotif.value}.png`
+  return artUrl(normalizedMotif.value)
 })
 
 const altText = computed(() => {

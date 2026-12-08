@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useLibraryStore } from '@/composables/useLibraryStore'
 import { useAuthStore } from '@/composables/useAuthStore'
+import { LOGO_URL } from '@/config/media'
 
 const route = useRoute()
 const { store, savedPoems, setSurfaceTone, toggleReadingMode, openSearchModal } = useLibraryStore()
@@ -46,7 +47,7 @@ watch(
     <div class="editorial-container header-inner">
       <RouterLink to="/" class="brand-mark" aria-label="Gatitu Poetry Home">
         <span class="brand-symbol" aria-hidden="true">
-          <img src="/logo.png" alt="" class="brand-logo-img" width="34" height="34" />
+          <img :src="LOGO_URL" alt="" class="brand-logo-img" width="34" height="34" />
         </span>
         <span class="brand-word">Gatitu</span>
       </RouterLink>
