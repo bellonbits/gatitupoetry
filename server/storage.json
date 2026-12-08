@@ -1,0 +1,21 @@
+{
+  "users": [
+    {
+      "id": "admin-gatitu-mwangi",
+      "name": "Gatitu Mwangi",
+      "penName": "Gatitu Mwangi",
+      "username": "gatitu",
+      "email": "admin@gatitupoetry.com",
+      "role": "admin",
+      "bio": "Founder, Poet & Editor-in-Chief of Gatitu Literary Sanctuary.",
+      "passwordHash": "082e40925756487a965b9480f4f26b69:b684bb6b87715250a7d706bd723c761be58575c476ee04f8212a47aaac49038b8ac9d34c09f5b7c832fd1be794f7922aee368f50b059d12718e9b50ef3efdfb8",
+      "createdAt": "2026-01-01T00:00:00.000Z"
+    }
+  ],
+  "sessions": {
+    "d28e564bcadc9c0f3e51f057581c40e279f2835f39167bcc4a28c98e": "admin-gatitu-mwangi"
+  },
+  "customPoems": [],
+  "hiddenSlugs": [],
+  "featuredOverrides": {}
+}
