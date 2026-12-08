@@ -367,7 +367,7 @@ export function useAuthStore() {
     if (!stanzas.length) {
       throw new Error('Please write at least one stanza for your poem.')
     }
-    const col = COLLECTIONS.find((c) => c.slug === formPayload.collectionSlug)
+    const col = getCollectionBySlug(formPayload.collectionSlug)
     const firstLines = (stanzas[0]?.lines || [])
       .slice(0, 2)
       .map((l) => (typeof l === 'string' ? l : l.text))
