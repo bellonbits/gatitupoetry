@@ -572,4 +572,32 @@ watch(showDetails, (open) => {
     display: none;
   }
 }
+
+@media (max-width: 640px) {
+  .player-bar {
+    flex-wrap: wrap;
+    border-radius: 1.25rem;
+    padding: 0.65rem 0.85rem;
+    gap: 0.5rem 0.65rem;
+  }
+
+  .music-master-btn {
+    padding: 0.35rem 0.65rem;
+  }
+
+  .track-identity {
+    flex: 1 1 calc(100% - 4rem);
+    min-inline-size: 0;
+  }
+
+  .transport-controls {
+    order: 3;
+    flex: 1;
+  }
+
+  .utility-controls {
+    order: 4;
+    justify-content: flex-end;
+  }
+}
 </style>

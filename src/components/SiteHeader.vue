@@ -82,33 +82,51 @@ watch(
         <RouterLink
           v-if="isAdmin"
           to="/admin"
-          class="action-pill admin-pill"
+          class="action-pill admin-pill auth-pill"
+          aria-label="Admin Desk"
           :aria-current="route.path === '/admin' ? 'page' : undefined"
         >
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+            <path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3Z" fill="none" stroke="currentColor" stroke-width="1.5" />
+          </svg>
           <span class="action-text">Admin Desk</span>
         </RouterLink>
         <RouterLink
           v-else-if="isAuthenticated"
           to="/studio"
-          class="action-pill"
+          class="action-pill auth-pill"
+          :aria-label="`${authState.user.penName} Studio`"
           :aria-current="route.path === '/studio' ? 'page' : undefined"
         >
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+            <circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.5" />
+            <path d="M5 20c1.6-3.4 4.2-5 7-5s5.4 1.6 7 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
           <span class="action-text">{{ authState.user.penName }}</span>
         </RouterLink>
         <RouterLink
           v-else
           to="/auth"
-          class="action-pill"
+          class="action-pill auth-pill"
+          aria-label="Join or Admin Sign In"
           :aria-current="route.path === '/auth' ? 'page' : undefined"
         >
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+            <circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.5" />
+            <path d="M5 20c1.6-3.4 4.2-5 7-5s5.4 1.6 7 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
           <span class="action-text">Join / Admin</span>
         </RouterLink>
 
         <RouterLink
           to="/saved"
           class="action-pill"
+          aria-label="Saved Poems"
           :aria-current="route.path === '/saved' ? 'page' : undefined"
         >
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+            <path d="M6 4h12v16l-6-4-6 4V4Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+          </svg>
           <span class="action-text">Saved</span>
           <span v-if="savedPoems.length" class="saved-count">{{ savedPoems.length }}</span>
         </RouterLink>
@@ -399,6 +417,10 @@ watch(
 }
 
 @media (max-width: 960px) {
+  .header-inner {
+    gap: 0.75rem;
+  }
+
   .primary-nav {
     display: none;
   }
@@ -410,6 +432,40 @@ watch(
 
   .action-text {
     display: none;
+  }
+
+  .header-actions {
+    gap: 0.35rem;
+  }
+
+  .action-pill {
+    padding: 0.3rem 0.55rem;
+    min-block-size: 2rem;
+    gap: 0.3rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .brand-mark {
+    gap: 0.45rem;
+
+    .brand-logo-img {
+      width: 30px;
+      height: 30px;
+    }
+
+    .brand-word {
+      font-size: 1.85rem;
+    }
+  }
+
+  .auth-pill {
+    display: none;
+  }
+
+  .mobile-menu-trigger {
+    min-block-size: 2rem;
+    padding: 0.3rem 0.68rem;
   }
 }
 </style>
