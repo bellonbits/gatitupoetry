@@ -500,14 +500,10 @@ async function renderCard() {
     ctx.font = `400 ${Math.round(W * 0.028)}px "Cormorant Garamond", Georgia, serif`
     ctx.fillText('❦', W / 2, footerTop + 6)
 
-    const authorY = footerTop + Math.round(W * 0.038)
-    ctx.fillStyle = theme.inkMuted
-    ctx.font = `500 ${Math.round(W * 0.0175)}px "Plus Jakarta Sans", -apple-system, sans-serif`
-    ctx.fillText(
-      `BY ${(props.poem.author || 'Gatitu Mwangi').toUpperCase()}  ·  GATITU POETRY`,
-      W / 2,
-      authorY
-    )
+    const authorY = footerTop + Math.round(W * 0.044)
+    ctx.fillStyle = theme.ink
+    ctx.font = `italic 400 ${Math.round(W * 0.032)}px "Poetica", "Cormorant Garamond", Georgia, cursive`
+    ctx.fillText(`By ${props.poem.author || 'Gatitu Mwangi'}`, W / 2, authorY)
 
     if (logoImg) {
       const iconSize = 24
