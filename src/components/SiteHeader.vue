@@ -193,8 +193,7 @@ watch(
   position: sticky;
   inset-block-start: 0;
   z-index: 800;
-  background: color-mix(in srgb, var(--paper-bg) 86%, transparent);
-  backdrop-filter: blur(12px);
+  background: var(--paper-bg);
   border-block-end: 1px solid var(--border-hairline);
   transition:
     opacity 0.45s var(--ease-poetic),

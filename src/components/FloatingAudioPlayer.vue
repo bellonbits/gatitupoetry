@@ -281,8 +281,7 @@ watch(showDetails, (open) => {
 .track-liner-panel {
   margin-block-end: 0.65rem;
   padding: 1.35rem 1.5rem;
-  background: color-mix(in srgb, var(--paper-elevated) 96%, transparent);
-  backdrop-filter: blur(16px);
+  background: var(--paper-elevated);
   border: 1px solid var(--border-strong);
   border-radius: 12px;
   box-shadow: 0 18px 42px rgba(20, 26, 22, 0.12);
@@ -348,11 +347,10 @@ watch(showDetails, (open) => {
   align-items: center;
   gap: 0.85rem;
   padding: 0.6rem 0.85rem;
-  background: color-mix(in srgb, var(--paper-elevated) 92%, transparent);
-  backdrop-filter: blur(14px);
+  background: var(--paper-elevated);
   border: 1px solid var(--border-strong);
   border-radius: 999px;
-  box-shadow: 0 12px 34px rgba(22, 27, 23, 0.1);
+  box-shadow: 0 12px 34px rgba(22, 27, 23, 0.14);
 }
 
 .music-master-btn {

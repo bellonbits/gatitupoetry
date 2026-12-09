@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import gsap from 'gsap'
 import ThreeAtmosphere from '@/components/ThreeAtmosphere.vue'
 import PoeticIllustration from '@/components/PoeticIllustration.vue'
+import PoemShareCardModal from '@/components/PoemShareCardModal.vue'
 import { POEMS, getPoemBySlug, getAdjacentPoems } from '@/data/poems'
 import { getTrackById } from '@/data/tracks'
 import { useAudioManager } from '@/composables/useAudioManager'
@@ -37,6 +38,7 @@ const poemBodyRef = ref(null)
 const readingProgress = ref(0)
 const shareFeedback = ref('')
 const showMarginNote = ref(false)
+const showShareCardModal = ref(false)
 const draftNote = ref('')
 
 const poem = computed(() => getPoemBySlug(route.params.slug) || POEMS[0])
@@ -291,6 +293,14 @@ onBeforeUnmount(() => {
           >
             <span>{{ isNarratingThisPoem ? 'Stop Voice Narration' : 'Spoken Narration' }}</span>
           </button>
+
+          <button
+            type="button"
+            class="narration-pill"
+            @click="showShareCardModal = true"
+          >
+            <span>✦ Share Poetry Card</span>
+          </button>
         </div>
 
         <!-- Artistic Paper-Paint Illustration Plate (dims away in Quiet Reading Mode) -->
@@ -396,8 +406,12 @@ onBeforeUnmount(() => {
             {{ showMarginNote ? 'Hide Margin Note' : 'Add Personal Margin Note' }}
           </button>
 
+          <button type="button" class="btn-literary" @click="showShareCardModal = true">
+            Share as Poetry Card
+          </button>
+
           <button type="button" class="btn-literary" @click="handleSharePoem">
-            Share Poem
+            Copy / Share Link
           </button>
         </div>
 
@@ -448,6 +462,11 @@ onBeforeUnmount(() => {
         </nav>
       </footer>
     </article>
+    <PoemShareCardModal
+      :open="showShareCardModal"
+      :poem="poem"
+      @close="showShareCardModal = false"
+    />
   </div>
 </template>
 
@@ -828,6 +847,10 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 640px) {
+  .poem-experience-view {
+    padding-block-end: 8.5rem;
+  }
+
   .poem-sequence-nav {
     grid-template-columns: 1fr;
 
