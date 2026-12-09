@@ -30,57 +30,65 @@ const FORMATS = [
 const THEMES = [
   {
     id: 'vellum',
-    label: 'Warm Vellum',
-    bg: '#F5F1E8',
-    bgEdge: '#EAE2D0',
-    ink: '#1B3022',
-    inkMuted: '#5B6259',
-    accent: '#B89B5E',
-    frame: 'rgba(27, 48, 34, 0.22)',
+    label: 'Handmade Parchment',
+    backdrop: '#CFC3B0',
+    backdropShadow: 'rgba(42, 31, 18, 0.28)',
+    paper: '#EFE6D5',
+    paperEdge: '#E2D4BC',
+    ink: '#2A231B',
+    inkMuted: '#6D5E4E',
+    accent: '#8C6D46',
+    botanical: 'rgba(48, 39, 29, 0.48)',
     artBlend: 'multiply',
-    artOpacity: 0.24
+    artOpacity: 0.08
+  },
+  {
+    id: 'ivory',
+    label: 'Warm Ivory',
+    backdrop: '#DDD6C8',
+    backdropShadow: 'rgba(27, 48, 34, 0.2)',
+    paper: '#F7F3EA',
+    paperEdge: '#ECE5D5',
+    ink: '#1B3022',
+    inkMuted: '#5C645A',
+    accent: '#B89B5E',
+    botanical: 'rgba(27, 48, 34, 0.42)',
+    artBlend: 'multiply',
+    artOpacity: 0.09
   },
   {
     id: 'nocturne',
-    label: 'Nocturne',
-    bg: '#151D19',
-    bgEdge: '#0E1411',
+    label: 'Forest Nocturne',
+    backdrop: '#0D1310',
+    backdropShadow: 'rgba(0, 0, 0, 0.55)',
+    paper: '#16201B',
+    paperEdge: '#101814',
     ink: '#EDE9DF',
-    inkMuted: '#A9B7AE',
-    accent: '#A9C7B3',
-    frame: 'rgba(237, 233, 223, 0.2)',
+    inkMuted: '#A2B2A7',
+    accent: '#B89B5E',
+    botanical: 'rgba(184, 155, 94, 0.42)',
     artBlend: 'screen',
-    artOpacity: 0.16
-  },
-  {
-    id: 'sepia',
-    label: 'Pressed Sepia',
-    bg: '#EFE7D6',
-    bgEdge: '#E2D5BE',
-    ink: '#231C16',
-    inkMuted: '#6A5848',
-    accent: '#845F47',
-    frame: 'rgba(89, 62, 46, 0.24)',
-    artBlend: 'multiply',
-    artOpacity: 0.22
+    artOpacity: 0.08
   },
   {
     id: 'fjord',
-    label: 'Fjord Dusk',
-    bg: '#1B2834',
-    bgEdge: '#121B24',
+    label: 'Twilight Slate',
+    backdrop: '#111A22',
+    backdropShadow: 'rgba(0, 0, 0, 0.5)',
+    paper: '#1B2834',
+    paperEdge: '#141E28',
     ink: '#F2EFE9',
     inkMuted: '#9BB4C7',
     accent: '#9BB4C7',
-    frame: 'rgba(155, 180, 199, 0.25)',
+    botanical: 'rgba(155, 180, 199, 0.4)',
     artBlend: 'screen',
-    artOpacity: 0.16
+    artOpacity: 0.08
   }
 ]
 
 const selectedFormat = ref('story')
 const selectedTheme = ref('vellum')
-const selectedStanzaIdx = ref(0)
+const selectedStanzaIdx = ref(-1) // -1 = Full Poem
 
 const stanzaOptions = computed(() => {
   const list = props.poem?.stanzas || []
@@ -96,9 +104,15 @@ const stanzaOptions = computed(() => {
   })
 })
 
-const activeLines = computed(() => {
+const activeStanzas = computed(() => {
+  if (selectedStanzaIdx.value === -1) {
+    return (props.poem?.stanzas || []).map((s) => ({
+      sectionTitle: s.sectionTitle || '',
+      lines: (s.lines || []).map((l) => (typeof l === 'string' ? l : l.text))
+    }))
+  }
   const chosen = stanzaOptions.value[selectedStanzaIdx.value] || stanzaOptions.value[0]
-  return chosen ? chosen.lines : [props.poem?.openingExcerpt || '']
+  return chosen ? [{ sectionTitle: '', lines: chosen.lines }] : []
 })
 
 function loadImage(src) {
@@ -132,6 +146,146 @@ function wrapTextLines(ctx, text, maxWidth) {
   return lines.length ? lines : ['']
 }
 
+function buildDeckledPaperPath(ctx, x, y, w, h) {
+  const step = 10
+  ctx.beginPath()
+  const jitter = (i, seed) =>
+    Math.sin(i * 1.7 + seed) * 2.2 + Math.cos(i * 3.1 + seed * 2) * 1.3
+
+  ctx.moveTo(x, y)
+  for (let px = x + step; px <= x + w; px += step) {
+    ctx.lineTo(px, y + jitter(px * 0.08, 1))
+  }
+  for (let py = y + step; py <= y + h; py += step) {
+    ctx.lineTo(x + w + jitter(py * 0.08, 2), py)
+  }
+  for (let px = x + w - step; px >= x; px -= step) {
+    ctx.lineTo(px, y + h + jitter(px * 0.08, 3))
+  }
+  for (let py = y + h - step; py >= y; py -= step) {
+    ctx.lineTo(x + jitter(py * 0.08, 4), py)
+  }
+  ctx.closePath()
+}
+
+function drawFourPointStar(ctx, cx, cy, r, color) {
+  ctx.save()
+  ctx.strokeStyle = color
+  ctx.fillStyle = color
+  ctx.lineWidth = 1.4
+  ctx.beginPath()
+  ctx.moveTo(cx, cy - r)
+  ctx.quadraticCurveTo(cx, cy, cx + r, cy)
+  ctx.quadraticCurveTo(cx, cy, cx, cy + r)
+  ctx.quadraticCurveTo(cx, cy, cx - r, cy)
+  ctx.quadraticCurveTo(cx, cy, cx, cy - r)
+  ctx.stroke()
+  ctx.restore()
+}
+
+function drawCrescentMoon(ctx, cx, cy, r, color) {
+  ctx.save()
+  ctx.strokeStyle = color
+  ctx.lineWidth = 1.8
+  ctx.beginPath()
+  ctx.arc(cx, cy, r, -Math.PI * 0.35, Math.PI * 0.65, false)
+  ctx.quadraticCurveTo(cx + r * 0.25, cy + r * 0.1, cx + Math.cos(-Math.PI * 0.35) * r, cy + Math.sin(-Math.PI * 0.35) * r)
+  ctx.stroke()
+  ctx.restore()
+}
+
+function drawBotanicalSprig(ctx, originX, originY, scale, flipX, flipY, color) {
+  ctx.save()
+  ctx.translate(originX, originY)
+  ctx.scale(flipX ? -scale : scale, flipY ? -scale : scale)
+  ctx.strokeStyle = color
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+
+  // Curved main stem
+  ctx.lineWidth = 2.0
+  ctx.beginPath()
+  ctx.moveTo(0, 220)
+  ctx.bezierCurveTo(-18, 150, 14, 80, -8, 0)
+  ctx.stroke()
+
+  // Side twig
+  ctx.lineWidth = 1.5
+  ctx.beginPath()
+  ctx.moveTo(-2, 130)
+  ctx.quadraticCurveTo(-48, 102, -74, 72)
+  ctx.stroke()
+
+  // Helper to draw a veined botanical leaf
+  const drawLeaf = (lx, ly, angle, len, wid) => {
+    ctx.save()
+    ctx.translate(lx, ly)
+    ctx.rotate(angle)
+    ctx.lineWidth = 1.6
+    ctx.beginPath()
+    ctx.moveTo(0, 0)
+    ctx.quadraticCurveTo(wid, -len * 0.45, 0, -len)
+    ctx.quadraticCurveTo(-wid, -len * 0.45, 0, 0)
+    ctx.stroke()
+
+    ctx.lineWidth = 0.9
+    ctx.beginPath()
+    ctx.moveTo(0, -4)
+    ctx.lineTo(0, -len * 0.82)
+    ctx.stroke()
+    ctx.restore()
+  }
+
+  drawLeaf(-6, 175, -0.75, 58, 16)
+  drawLeaf(-2, 152, 0.7, 54, 15)
+  drawLeaf(-34, 106, -1.1, 48, 14)
+  drawLeaf(-64, 78, -0.8, 42, 12)
+  drawLeaf(-4, 82, 0.85, 52, 14)
+  drawLeaf(-6, 48, -0.7, 42, 12)
+
+  // 5-petal wildflower blossom at tip
+  ctx.save()
+  ctx.translate(-10, -18)
+  for (let i = 0; i < 5; i++) {
+    ctx.save()
+    ctx.rotate((i * Math.PI * 2) / 5 - 0.25)
+    ctx.lineWidth = 1.7
+    ctx.beginPath()
+    ctx.moveTo(0, -6)
+    ctx.bezierCurveTo(22, -24, 24, -56, 0, -62)
+    ctx.bezierCurveTo(-24, -56, -22, -24, 0, -6)
+    ctx.stroke()
+
+    // Fine petal vein lines
+    ctx.lineWidth = 0.8
+    ctx.beginPath()
+    ctx.moveTo(0, -12)
+    ctx.lineTo(0, -44)
+    ctx.moveTo(-5, -16)
+    ctx.lineTo(-8, -36)
+    ctx.moveTo(5, -16)
+    ctx.lineTo(8, -36)
+    ctx.stroke()
+    ctx.restore()
+  }
+
+  // Flower center stamens
+  ctx.lineWidth = 1.3
+  ctx.beginPath()
+  ctx.arc(0, 0, 7, 0, Math.PI * 2)
+  ctx.stroke()
+  for (let s = 0; s < 10; s++) {
+    const a = (s * Math.PI * 2) / 10
+    ctx.beginPath()
+    ctx.moveTo(Math.cos(a) * 7, Math.sin(a) * 7)
+    ctx.lineTo(Math.cos(a) * 14, Math.sin(a) * 14)
+    ctx.stroke()
+  }
+  ctx.restore()
+
+  ctx.restore()
+}
+
 async function renderCard() {
   const canvas = canvasRef.value
   if (!canvas || !props.poem) return
@@ -151,158 +305,220 @@ async function renderCard() {
     const W = fmt.width
     const H = fmt.height
 
-    // 1. Paper gradient background
-    const grad = ctx.createRadialGradient(W * 0.5, H * 0.35, W * 0.1, W * 0.5, H * 0.5, Math.max(W, H) * 0.8)
-    grad.addColorStop(0, theme.bg)
-    grad.addColorStop(1, theme.bgEdge)
-    ctx.fillStyle = grad
+    // 1. Linen table backdrop
+    ctx.fillStyle = theme.backdrop
     ctx.fillRect(0, 0, W, H)
 
-    // 2. Subtle paper fiber grain
     ctx.save()
-    ctx.globalAlpha = 0.035
-    for (let i = 0; i < 1800; i++) {
-      const gx = ((i * 7919) % 10000) / 10000 * W
-      const gy = ((i * 104729) % 10000) / 10000 * H
+    ctx.globalAlpha = 0.045
+    ctx.strokeStyle = theme.ink
+    ctx.lineWidth = 1
+    for (let x = 0; x < W; x += 14) {
+      ctx.beginPath()
+      ctx.moveTo(x, 0)
+      ctx.lineTo(x, H)
+      ctx.stroke()
+    }
+    for (let y = 0; y < H; y += 14) {
+      ctx.beginPath()
+      ctx.moveTo(0, y)
+      ctx.lineTo(W, y)
+      ctx.stroke()
+    }
+    ctx.restore()
+
+    // 2. Deckled-edge handmade parchment sheet
+    const marginX = Math.round(W * 0.065)
+    const marginY = Math.round(H * 0.048)
+    const paperW = W - marginX * 2
+    const paperH = H - marginY * 2
+
+    ctx.save()
+    ctx.shadowColor = theme.backdropShadow
+    ctx.shadowBlur = 36
+    ctx.shadowOffsetX = 4
+    ctx.shadowOffsetY = 16
+    buildDeckledPaperPath(ctx, marginX, marginY, paperW, paperH)
+    const paperGrad = ctx.createRadialGradient(
+      W * 0.5,
+      H * 0.45,
+      paperW * 0.1,
+      W * 0.5,
+      H * 0.5,
+      Math.max(paperW, paperH) * 0.72
+    )
+    paperGrad.addColorStop(0, theme.paper)
+    paperGrad.addColorStop(1, theme.paperEdge)
+    ctx.fillStyle = paperGrad
+    ctx.fill()
+    ctx.restore()
+
+    // Clip inside paper for fibers, faint watercolor, and botanicals
+    ctx.save()
+    buildDeckledPaperPath(ctx, marginX, marginY, paperW, paperH)
+    ctx.clip()
+
+    // Subtle organic paper fibers
+    ctx.save()
+    ctx.globalAlpha = 0.04
+    for (let i = 0; i < 2400; i++) {
+      const gx = marginX + (((i * 7919) % 10000) / 10000) * paperW
+      const gy = marginY + (((i * 104729) % 10000) / 10000) * paperH
       ctx.fillStyle = i % 2 === 0 ? theme.ink : theme.accent
       ctx.fillRect(gx, gy, 2, 2)
     }
     ctx.restore()
 
-    // 3. Feathered watercolor illustration in upper/background plate
+    // Very subtle watercolor wash in center background
     const artSrc = props.poem.customPaintingDataUrl || artUrl(props.poem.illustrationMotif || 'landscape')
     const [artImg, logoImg] = await Promise.all([loadImage(artSrc), loadImage(LOGO_URL)])
-
     if (artImg) {
       ctx.save()
       ctx.globalAlpha = theme.artOpacity
       ctx.globalCompositeOperation = theme.artBlend
-      const targetW = W * 0.84
+      const targetW = paperW * 0.8
       const targetH = (artImg.height / artImg.width) * targetW
-      const drawX = (W - targetW) / 2
-      const drawY = fmt.id === 'story' ? H * 0.12 : H * 0.08
-      ctx.drawImage(artImg, drawX, drawY, targetW, targetH)
-      ctx.restore()
-
-      // Soft radial vignette over art so edges melt into paper
-      const vig = ctx.createRadialGradient(W * 0.5, drawY + targetH * 0.5, targetW * 0.18, W * 0.5, drawY + targetH * 0.5, targetW * 0.58)
-      vig.addColorStop(0, 'rgba(0,0,0,0)')
-      vig.addColorStop(1, theme.bg)
-      ctx.save()
-      ctx.globalAlpha = 0.72
-      ctx.fillStyle = vig
-      ctx.fillRect(0, 0, W, H)
+      ctx.drawImage(artImg, (W - targetW) / 2, marginY + paperH * 0.22, targetW, targetH)
       ctx.restore()
     }
 
-    // 4. Editorial double-hairline frame & corner accents
-    const pad = Math.round(W * 0.065)
-    ctx.strokeStyle = theme.frame
-    ctx.lineWidth = 2
-    ctx.strokeRect(pad, pad, W - pad * 2, H - pad * 2)
+    // 3. Botanical ink drawings in opposite corners + celestial sparkles
+    const sprigScale = W / 1080
+    drawBotanicalSprig(ctx, marginX + paperW - 110 * sprigScale, marginY + 185 * sprigScale, 1.08 * sprigScale, false, false, theme.botanical)
+    drawBotanicalSprig(ctx, marginX + 115 * sprigScale, marginY + paperH - 185 * sprigScale, 1.05 * sprigScale, true, true, theme.botanical)
 
-    const innerPad = pad + 12
-    ctx.lineWidth = 1
-    ctx.strokeRect(innerPad, innerPad, W - innerPad * 2, H - innerPad * 2)
+    drawCrescentMoon(ctx, marginX + 130 * sprigScale, marginY + 145 * sprigScale, 18 * sprigScale, theme.botanical)
+    drawFourPointStar(ctx, marginX + 86 * sprigScale, marginY + 215 * sprigScale, 9 * sprigScale, theme.botanical)
+    drawFourPointStar(ctx, marginX + 182 * sprigScale, marginY + 185 * sprigScale, 6 * sprigScale, theme.botanical)
+    drawFourPointStar(ctx, marginX + paperW - 105 * sprigScale, marginY + paperH - 145 * sprigScale, 10 * sprigScale, theme.botanical)
+    drawFourPointStar(ctx, marginX + paperW - 148 * sprigScale, marginY + paperH - 190 * sprigScale, 6 * sprigScale, theme.botanical)
 
-    // Gold/accent corner ticks
-    ctx.fillStyle = theme.accent
-    const tick = 10
-    ctx.fillRect(pad - 2, pad - 2, tick, 3)
-    ctx.fillRect(pad - 2, pad - 2, 3, tick)
-    ctx.fillRect(W - pad - tick + 2, pad - 2, tick, 3)
-    ctx.fillRect(W - pad - 1, pad - 2, 3, tick)
-    ctx.fillRect(pad - 2, H - pad - 1, tick, 3)
-    ctx.fillRect(pad - 2, H - pad - tick + 2, 3, tick)
-    ctx.fillRect(W - pad - tick + 2, H - pad - 1, tick, 3)
-    ctx.fillRect(W - pad - 1, H - pad - tick + 2, 3, tick)
+    ctx.restore() // end paper clip
 
-    const contentPad = pad + 64
-    const maxTextW = W - contentPad * 2
-
-    // 5. Top eyebrow (Collection · Form)
+    // 4. Header: Eyebrow + Calligraphic Title + Ornamental Divider
+    const topY = marginY + Math.round(paperH * 0.075)
     ctx.textAlign = 'center'
     ctx.fillStyle = theme.inkMuted
-    ctx.font = `500 ${Math.round(W * 0.02)}px "Plus Jakarta Sans", -apple-system, sans-serif`
-    const eyebrow = `${(props.poem.collectionTitle || 'Gatitu Archive').toUpperCase()}  ·  ${(props.poem.form || 'VERSE').toUpperCase()}`
-    ctx.fillText(eyebrow, W / 2, innerPad + 64)
+    ctx.font = `500 ${Math.round(W * 0.019)}px "Plus Jakarta Sans", -apple-system, sans-serif`
+    const eyebrow = `${(props.poem.collectionTitle || 'A POEM FROM GATITU').toUpperCase()}`
+    ctx.fillText(eyebrow, W / 2, topY)
 
-    // 6. Poem Title
-    const titleSize = Math.round(W * 0.056)
+    const titleSize = Math.round(W * 0.068)
     ctx.fillStyle = theme.ink
-    ctx.font = `400 ${titleSize}px "Cormorant Garamond", Georgia, serif`
-    const titleLines = wrapTextLines(ctx, props.poem.title, maxTextW)
-    let cursorY = innerPad + 132
+    ctx.font = `400 ${titleSize}px "Great Vibes", "Cormorant Garamond", cursive`
+    const maxTitleW = paperW * 0.68
+    const titleLines = wrapTextLines(ctx, props.poem.title, maxTitleW)
+    let cursorY = topY + Math.round(titleSize * 1.05)
     for (const tl of titleLines) {
       ctx.fillText(tl, W / 2, cursorY)
-      cursorY += titleSize * 1.15
+      cursorY += titleSize * 1.02
     }
 
-    // Small ornamental divider
-    cursorY += 14
+    // Ornamental divider: ───── ✦ ─────
+    const divY = cursorY - titleSize * 0.35
     ctx.strokeStyle = theme.accent
-    ctx.lineWidth = 2
+    ctx.lineWidth = 1.4
     ctx.beginPath()
-    ctx.moveTo(W / 2 - 44, cursorY)
-    ctx.lineTo(W / 2 + 44, cursorY)
+    ctx.moveTo(W / 2 - 120, divY)
+    ctx.lineTo(W / 2 - 22, divY)
+    ctx.moveTo(W / 2 + 22, divY)
+    ctx.lineTo(W / 2 + 120, divY)
     ctx.stroke()
+    ctx.fillStyle = theme.accent
+    ctx.font = `400 ${Math.round(W * 0.024)}px "Cormorant Garamond", Georgia, serif`
+    ctx.fillText('✦', W / 2, divY + 7)
 
-    // 7. Verse Stanza (centered vertically in the remaining middle zone)
-    const footerTop = H - innerPad - 135
-    const verseZoneTop = cursorY + 46
-    const verseZoneHeight = footerTop - verseZoneTop
+    // 5. FULL POEM BODY — Auto-scaled left-aligned literary block centered on the sheet
+    const footerTop = marginY + paperH - Math.round(paperH * 0.115)
+    const bodyTop = divY + Math.round(paperH * 0.036)
+    const bodyHeight = footerTop - bodyTop
+    const maxVerseW = paperW * 0.62
 
-    let verseFontSize = fmt.id === 'story' ? Math.round(W * 0.041) : Math.round(W * 0.036)
-    let wrappedVerse = []
+    let verseFontSize = fmt.id === 'story' ? Math.round(W * 0.031) : Math.round(W * 0.027)
+    let renderedBlocks = []
+    let totalHeight = 0
+    let maxMeasuredLineW = 0
 
-    // Auto-scale font down slightly if stanza is long
-    for (let attempt = 0; attempt < 5; attempt++) {
+    for (let attempt = 0; attempt < 14; attempt++) {
       ctx.font = `400 ${verseFontSize}px "Newsreader", "Cormorant Garamond", Georgia, serif`
-      wrappedVerse = []
-      for (const rawLine of activeLines.value) {
-        wrappedVerse.push(...wrapTextLines(ctx, rawLine, maxTextW))
-      }
-      const neededHeight = wrappedVerse.length * verseFontSize * 1.52
-      if (neededHeight <= verseZoneHeight * 0.88 || verseFontSize <= 24) break
-      verseFontSize = Math.round(verseFontSize * 0.9)
+      const lineH = verseFontSize * 1.44
+      const stanzaGap = verseFontSize * 0.92
+      renderedBlocks = []
+      totalHeight = 0
+      maxMeasuredLineW = 0
+
+      activeStanzas.value.forEach((stanza, sIdx) => {
+        if (stanza.sectionTitle) {
+          renderedBlocks.push({ type: 'heading', text: stanza.sectionTitle })
+          totalHeight += lineH
+        }
+        for (const rawLine of stanza.lines) {
+          const wrapped = wrapTextLines(ctx, rawLine, maxVerseW)
+          for (const wl of wrapped) {
+            maxMeasuredLineW = Math.max(maxMeasuredLineW, ctx.measureText(wl).width)
+            renderedBlocks.push({ type: 'line', text: wl })
+            totalHeight += lineH
+          }
+        }
+        if (sIdx < activeStanzas.value.length - 1) {
+          renderedBlocks.push({ type: 'gap' })
+          totalHeight += stanzaGap
+        }
+      })
+
+      if (totalHeight <= bodyHeight * 0.93 || verseFontSize <= 14) break
+      verseFontSize = Math.max(14, Math.floor(verseFontSize * 0.91))
     }
 
-    const lineHeight = verseFontSize * 1.52
-    const totalVerseHeight = wrappedVerse.length * lineHeight
-    let verseY = verseZoneTop + Math.max(0, (verseZoneHeight - totalVerseHeight) / 2) + verseFontSize * 0.5
-
-    ctx.fillStyle = theme.ink
-    ctx.font = `400 ${verseFontSize}px "Newsreader", "Cormorant Garamond", Georgia, serif`
-    for (const vLine of wrappedVerse) {
-      ctx.fillText(vLine, W / 2, verseY)
-      verseY += lineHeight
-    }
-
-    // 8. Author & Gatitu Signature Footer
-    ctx.fillStyle = theme.inkMuted
-    ctx.font = `italic 400 ${Math.round(W * 0.028)}px "Cormorant Garamond", Georgia, serif`
-    ctx.fillText(`— ${props.poem.author || 'Gatitu Mwangi'}`, W / 2, footerTop + 10)
-
-    const brandY = H - innerPad - 52
-    if (logoImg) {
-      const iconSize = 36
-      ctx.save()
-      ctx.beginPath()
-      ctx.roundRect(W / 2 - 96, brandY - 28, iconSize, iconSize, 8)
-      ctx.clip()
-      ctx.drawImage(logoImg, W / 2 - 96, brandY - 28, iconSize, iconSize)
-      ctx.restore()
-    }
+    const lineH = verseFontSize * 1.44
+    const stanzaGap = verseFontSize * 0.92
+    const blockStartX = Math.max(marginX + paperW * 0.18, (W - maxMeasuredLineW) / 2)
+    let verseY = bodyTop + Math.max(0, (bodyHeight - totalHeight) / 2) + verseFontSize * 0.85
 
     ctx.textAlign = 'left'
-    ctx.fillStyle = theme.ink
-    ctx.font = `400 ${Math.round(W * 0.044)}px "Great Vibes", "Cormorant Garamond", cursive`
-    ctx.fillText('Gatitu', W / 2 - 48, brandY)
+    for (const item of renderedBlocks) {
+      if (item.type === 'gap') {
+        verseY += stanzaGap
+        continue
+      }
+      if (item.type === 'heading') {
+        ctx.fillStyle = theme.accent
+        ctx.font = `600 ${Math.round(verseFontSize * 0.82)}px "Plus Jakarta Sans", sans-serif`
+        ctx.fillText(item.text.toUpperCase(), blockStartX, verseY)
+        verseY += lineH
+        continue
+      }
+      ctx.fillStyle = theme.ink
+      ctx.font = `400 ${verseFontSize}px "Newsreader", "Cormorant Garamond", Georgia, serif`
+      ctx.fillText(item.text, blockStartX, verseY)
+      verseY += lineH
+    }
 
+    // 6. Footer Ornament, Author & Gatitu Colophon
     ctx.textAlign = 'center'
+    ctx.fillStyle = theme.accent
+    ctx.font = `400 ${Math.round(W * 0.028)}px "Cormorant Garamond", Georgia, serif`
+    ctx.fillText('❦', W / 2, footerTop + 6)
+
+    const authorY = footerTop + Math.round(W * 0.038)
     ctx.fillStyle = theme.inkMuted
-    ctx.font = `400 ${Math.round(W * 0.017)}px "Plus Jakarta Sans", sans-serif`
-    ctx.fillText('gatitupoetry.vercel.app', W / 2, H - innerPad - 18)
+    ctx.font = `500 ${Math.round(W * 0.0175)}px "Plus Jakarta Sans", -apple-system, sans-serif`
+    ctx.fillText(
+      `BY ${(props.poem.author || 'Gatitu Mwangi').toUpperCase()}  ·  GATITU POETRY`,
+      W / 2,
+      authorY
+    )
+
+    if (logoImg) {
+      const iconSize = 24
+      ctx.save()
+      ctx.globalAlpha = 0.82
+      ctx.beginPath()
+      ctx.roundRect(W / 2 - 12, authorY + 12, iconSize, iconSize, 5)
+      ctx.clip()
+      ctx.drawImage(logoImg, W / 2 - 12, authorY + 12, iconSize, iconSize)
+      ctx.restore()
+    }
   } finally {
     isRendering.value = false
   }
@@ -361,7 +577,7 @@ watch(
   () => props.open,
   async (isOpen) => {
     statusMessage.value = ''
-    selectedStanzaIdx.value = 0
+    selectedStanzaIdx.value = -1
     if (isOpen) {
       dialogRef.value?.showModal()
       canNativeShareFiles.value = Boolean(navigator.share && navigator.canShare)
@@ -433,15 +649,16 @@ watch([selectedFormat, selectedTheme, selectedStanzaIdx, () => props.poem?.slug]
                 :class="{ 'is-active': selectedTheme === theme.id }"
                 @click="selectedTheme = theme.id"
               >
-                <span class="swatch-dot" :style="{ background: theme.bg, borderColor: theme.accent }"></span>
+                <span class="swatch-dot" :style="{ background: theme.paper, borderColor: theme.accent }"></span>
                 <span>{{ theme.label }}</span>
               </button>
             </div>
           </div>
 
           <div v-if="stanzaOptions.length > 1" class="control-group">
-            <label for="stanza-select" class="control-label">3. Choose Stanza on Card</label>
+            <label for="stanza-select" class="control-label">3. Poem Scope on Card</label>
             <select id="stanza-select" v-model.number="selectedStanzaIdx" class="stanza-select">
+              <option :value="-1">Full Poem (All {{ stanzaOptions.length }} Stanzas)</option>
               <option v-for="opt in stanzaOptions" :key="opt.idx" :value="opt.idx">
                 {{ opt.label }} — {{ opt.preview }}
               </option>
